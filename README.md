@@ -59,9 +59,9 @@ Compare original, noisy and reconstructed images visually.
 
 ## PROGRAM
 
-### Name: Aadhithya V
+### Name: AHAMADH SULAIMAN M
 
-### Register Number: 212225040002
+### Register Number: 212224230009
 
 ```
 # Autoencoder for Image Denoising using PyTorch
