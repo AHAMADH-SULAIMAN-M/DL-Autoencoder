@@ -77,7 +77,6 @@ from torchsummary import summary
 # Device configuration
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-# Transform: Normalize and convert to tensor
 transform = transforms.Compose([
     transforms.ToTensor()
 ])
@@ -94,60 +93,59 @@ def add_noise(inputs, noise_factor=0.5):
     noisy = inputs + noise_factor * torch.randn_like(inputs)
     return torch.clamp(noisy, 0., 1.)
 
-
-from torch.nn.modules.conv import ConvTranspose2d
 # Define Autoencoder
 class DenoisingAutoencoder(nn.Module):
     def __init__(self):
-      super(DenoisingAutoencoder, self).__init__()
-      self.encoder = nn.Sequential(
-          nn.Conv2d(1, 16, kernel_size = 3, stride = 2, padding = 1),
-          nn.ReLU(),
-          nn.Conv2d(16, 32, kernel_size = 3, stride = 2, padding =1),
-          nn.ReLU()
-      )
+        super(DenoisingAutoencoder, self).__init__()
+        # Encoder
+        self.encoder = nn.Sequential(
+            nn.Conv2d(1, 32, kernel_size=3, stride=2, padding=1),  # [1,28,28] -> [32,14,14]
+            nn.ReLU(),
+            nn.Conv2d(32, 64, kernel_size=3, stride=2, padding=1), # [32,14,14] -> [64,7,7]
+            nn.ReLU(),
+        )
 
-      self.decoder = nn.Sequential(
-          nn.ConvTranspose2d(32, 16, kernel_size = 2, stride = 2),
-          nn.ReLU(),
-          nn.ConvTranspose2d(16, 1, kernel_size = 2, stride = 2)
-      )
+        # Decoder
+        self.decoder = nn.Sequential(
+            nn.ConvTranspose2d(64, 32, kernel_size=3, stride=2, padding=1, output_padding=1),  # [64,7,7] -> [32,14,14]
+            nn.ReLU(),
+            nn.ConvTranspose2d(32, 1, kernel_size=3, stride=2, padding=1, output_padding=1),   # [32,14,14] -> [1,28,28]
+            nn.Sigmoid()  # Output between 0 and 1
+        )
 
     def forward(self, x):
         x = self.encoder(x)
         x = self.decoder(x)
         return x
 
-# Re-initialize model with the fixed architecture, loss function and optimizer
+# Initialize model, loss function and optimizer
 model = DenoisingAutoencoder().to(device)
-criterion = nn.MSELoss()
-optimizer = optim.Adam(model.parameters(), lr = 1e-3)
+criterion = nn.MSELoss()               # Mean Squared Error for reconstruction
+optimizer = optim.Adam(model.parameters(), lr=0.001)
 
 # Print model summary
-print('Name: Yogesh G')
-print('Register Number: 212225100061')
+print("Name: AHAMADH SULAIMAN M\nReg no: 212224230009")
 summary(model, input_size=(1, 28, 28))
 
 # Train the autoencoder
 def train(model, loader, criterion, optimizer, epochs=5):
-  model.train()
-  print('Name: Yogesh G')
-  print('Register Number: 212225100061')
-  for epoch in range(epochs):
+    model.train()
+    for epoch in range(epochs):
         running_loss = 0.0
         for images, _ in loader:
             images = images.to(device)
             noisy_images = add_noise(images).to(device)
 
-            outputs = model(noisy_images)
-            loss = criterion(outputs, images)
-            
             optimizer.zero_grad()
+            outputs = model(noisy_images)
+            loss = criterion(outputs, images)   # Compare denoised output vs original clean image
             loss.backward()
             optimizer.step()
+
             running_loss += loss.item()
 
-        print(f"Epoch [{epoch+1}/{epochs}], Loss: {running_loss/len(loader):.4f}")
+        avg_loss = running_loss / len(loader)
+        print(f"Epoch [{epoch+1}/{epochs}], Loss: {avg_loss:.4f}")
 
 # Evaluate and visualize
 def visualize_denoising(model, loader, num_images=10):
@@ -163,10 +161,9 @@ def visualize_denoising(model, loader, num_images=10):
     noisy_images = noisy_images.cpu().numpy()
     outputs = outputs.cpu().numpy()
 
-    print('Name: Aadhithya V')
-    print('Register Number: 212225040002')
+    print("Name: AHAMADH SULAIMAN M                   ")
+    print("Register Number: 212224230009                 ")
     plt.figure(figsize=(18, 6))
-
     for i in range(num_images):
         # Original
         ax = plt.subplot(3, num_images, i + 1)
@@ -174,13 +171,13 @@ def visualize_denoising(model, loader, num_images=10):
         ax.set_title("Original")
         plt.axis("off")
 
-        # Noise
+        # Noisy
         ax = plt.subplot(3, num_images, i + 1 + num_images)
         plt.imshow(noisy_images[i].squeeze(), cmap='gray')
         ax.set_title("Noisy")
         plt.axis("off")
 
-        # Denoise
+        # Denoised
         ax = plt.subplot(3, num_images, i + 1 + 2 * num_images)
         plt.imshow(outputs[i].squeeze(), cmap='gray')
         ax.set_title("Denoised")
@@ -189,8 +186,8 @@ def visualize_denoising(model, loader, num_images=10):
     plt.tight_layout()
     plt.show()
 
-# Run training and visualization with the fixed model
-train(model, train_loader, criterion, optimizer, epochs = 5)
+# Run training and visualization
+train(model, train_loader, criterion, optimizer, epochs=5)
 visualize_denoising(model, test_loader)
 
 
